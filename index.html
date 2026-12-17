@@ -4,6 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>How Deep Will You Go? — Edición en Español</title>
+
+  <!-- PWA / Mobile App Meta Tags -->
+  <meta name="theme-color" content="#0A0A0A" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="How Deep" />
+  <meta name="application-name" content="How Deep" />
+
+  <!-- Inline Monochrome SVG Favicon & Apple Touch Icon -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0A0A'/%3E%3Crect x='22' y='16' width='56' height='68' rx='8' fill='none' stroke='%23F5F5F5' stroke-width='3'/%3E%3Crect x='27' y='21' width='46' height='58' rx='5' fill='none' stroke='%23F5F5F5' stroke-width='1.5' stroke-opacity='0.75'/%3E%3Ctext x='50' y='58' font-family='Georgia,serif' font-size='30' fill='%23F5F5F5' text-anchor='middle'%3E%E2%88%9E%3C/text%3E%3C/svg%3E"
+  />
+  <link
+    rel="apple-touch-icon"
+    id="appleTouchIcon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230A0A0A'/%3E%3Crect x='40' y='28' width='100' height='124' rx='14' fill='none' stroke='%23F5F5F5' stroke-width='5'/%3E%3Crect x='49' y='37' width='82' height='106' rx='9' fill='none' stroke='%23F5F5F5' stroke-width='2.5' stroke-opacity='0.75'/%3E%3Ctext x='90' y='104' font-family='Georgia,serif' font-size='54' fill='%23F5F5F5' text-anchor='middle'%3E%E2%88%9E%3C/text%3E%3C/svg%3E"
+  />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Typography: Instrument Serif + Inter -->
@@ -420,6 +441,10 @@
         <span aria-hidden="true" style="color: var(--border-mid);">·</span>
         <button type="button" id="openDeckBtnIntro" class="ghost-link min-h-[36px] px-1 underline-offset-4 hover:underline">
           Mazo de cartas
+        </button>
+        <span id="installSep" class="hidden" aria-hidden="true" style="color: var(--border-mid);">·</span>
+        <button type="button" id="installAppBtn" class="hidden ghost-link min-h-[36px] px-1 underline-offset-4 hover:underline">
+          Instalar app
         </button>
       </div>
 
@@ -2025,8 +2050,163 @@
     // =========================================================================
     // INITIALIZE
     // =========================================================================
+    function generatePwaIconPng(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+
+      // Background (#0A0A0A)
+      ctx.fillStyle = '#0A0A0A';
+      ctx.fillRect(0, 0, size, size);
+
+      // Outer card frame (minimalist rounded rectangle)
+      const padX = size * 0.22;
+      const padY = size * 0.16;
+      const cardW = size - padX * 2;
+      const cardH = size - padY * 2;
+      const rOuter = size * 0.08;
+
+      ctx.strokeStyle = '#F5F5F5';
+      ctx.lineWidth = Math.max(2, size * 0.028);
+      ctx.beginPath();
+      ctx.roundRect(padX, padY, cardW, cardH, rOuter);
+      ctx.stroke();
+
+      // Inner double border frame
+      const inset = size * 0.045;
+      ctx.strokeStyle = 'rgba(245, 245, 245, 0.72)';
+      ctx.lineWidth = Math.max(1.5, size * 0.014);
+      ctx.beginPath();
+      ctx.roundRect(padX + inset, padY + inset, cardW - inset * 2, cardH - inset * 2, Math.max(4, rOuter * 0.65));
+      ctx.stroke();
+
+      // Crisp centered infinity symbol (∞)
+      ctx.fillStyle = '#F5F5F5';
+      ctx.font = `400 ${Math.round(size * 0.3)}px Georgia, "Times New Roman", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('∞', size / 2, size / 2 + size * 0.015);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function setupPwaManifestAndSw() {
+      try {
+        const icon192 = generatePwaIconPng(192);
+        const icon512 = generatePwaIconPng(512);
+        const svgIcon =
+          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0A0A'/%3E%3Crect x='22' y='16' width='56' height='68' rx='8' fill='none' stroke='%23F5F5F5' stroke-width='3'/%3E%3Crect x='27' y='21' width='46' height='58' rx='5' fill='none' stroke='%23F5F5F5' stroke-width='1.5' stroke-opacity='0.75'/%3E%3Ctext x='50' y='58' font-family='Georgia,serif' font-size='30' fill='%23F5F5F5' text-anchor='middle'%3E%E2%88%9E%3C/text%3E%3C/svg%3E";
+
+        // Update apple-touch-icon with crisp generated PNG
+        const appleIconEl = document.getElementById('appleTouchIcon');
+        if (appleIconEl && icon192) appleIconEl.setAttribute('href', icon192);
+
+        const icons = [];
+        if (icon192) icons.push({ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' });
+        if (icon512) icons.push({ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
+        icons.push({ src: svgIcon, sizes: 'any', type: 'image/svg+xml' });
+
+        const manifest = {
+          name: 'How Deep Will You Go?',
+          short_name: 'How Deep',
+          description: 'Un juego de conversación para ir un paso más allá.',
+          start_url: window.location.pathname || './',
+          scope: './',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#0A0A0A',
+          theme_color: '#0A0A0A',
+          icons,
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestUrl;
+        document.head.appendChild(link);
+      } catch {
+        // Ignore manifest errors on restricted contexts
+      }
+
+      // Lightweight inline Service Worker (only on http/https)
+      try {
+        const isHttp = location.protocol === 'https:' || location.protocol === 'http:';
+        if (isHttp && 'serviceWorker' in navigator) {
+          const swCode = `
+            const CACHE = 'hdwyg-mono-v1';
+            self.addEventListener('install', (e) => {
+              self.skipWaiting();
+              e.waitUntil(
+                caches.open(CACHE).then((c) => c.addAll([self.location.href]).catch(() => {}))
+              );
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                caches.match(e.request).then((cached) => {
+                  if (cached) return cached;
+                  return fetch(e.request).then((res) => {
+                    if (res && res.status === 200 && res.type === 'basic') {
+                      const copy = res.clone();
+                      caches.open(CACHE).then((c) => c.put(e.request, copy));
+                    }
+                    return res;
+                  }).catch(() => cached);
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch {
+        // Silent fallback if Service Worker is blocked
+      }
+    }
+
+    // Subtle discrete install prompt handler
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById('installAppBtn');
+    const installSep = document.getElementById('installSep');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installAppBtn) installAppBtn.classList.remove('hidden');
+      if (installSep) installSep.classList.remove('hidden');
+    });
+
+    if (installAppBtn) {
+      installAppBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          showToast('Instalando aplicación…');
+          installAppBtn.classList.add('hidden');
+          if (installSep) installSep.classList.add('hidden');
+        }
+        deferredInstallPrompt = null;
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (installAppBtn) installAppBtn.classList.add('hidden');
+      if (installSep) installSep.classList.add('hidden');
+      showToast('App instalada');
+    });
+
     async function initApp() {
       applyTheme(localStorage.getItem(KEY_THEME) === 'light' ? 'light' : 'dark');
+      setupPwaManifestAndSw();
       renderManualTab('todos');
       updateIntroCounts();
       updateStats();
